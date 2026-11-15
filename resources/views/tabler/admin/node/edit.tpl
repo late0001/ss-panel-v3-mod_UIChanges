@@ -71,6 +71,7 @@
                                 <div class="col">
                                     <select id="sort" class="col form-select" value="{$node->sort}">
                                         <option value="14" {if $node->sort === 14}selected{/if}>Trojan</option>
+                                        <option value="12" {if $node->sort === 12}selected{/if}>Vless(REALITY)</option>
                                         <option value="11" {if $node->sort === 11}selected{/if}>Vmess</option>
                                         <option value="2" {if $node->sort === 2}selected{/if}>TUIC</option>
                                         <option value="1" {if $node->sort === 1}selected{/if}>Shadowsocks2022</option>

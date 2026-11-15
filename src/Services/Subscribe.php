@@ -9,12 +9,14 @@ use App\Models\Node;
 use App\Services\Subscribe\Clash;
 use App\Services\Subscribe\Json;
 use App\Services\Subscribe\SingBox;
+use App\Services\Subscribe\Rrs;
 use App\Services\Subscribe\SIP002;
 use App\Services\Subscribe\SIP008;
 use App\Services\Subscribe\SS;
 use App\Services\Subscribe\Trojan;
 use App\Services\Subscribe\V2Ray;
 use App\Services\Subscribe\V2RayJson;
+use App\Services\Subscribe\Vless;
 use App\Utils\Tools;
 use Illuminate\Support\Collection;
 
@@ -61,7 +63,7 @@ final class Subscribe
         return self::getClient($type)->getContent($user);
     }
 
-    public static function getClient(string $type): Json|SS|SIP002|V2Ray|Trojan|Clash|SIP008|SingBox|V2RayJson
+    public static function getClient(string $type): Json|SS|SIP002|V2Ray|Trojan|Clash|SIP008|SingBox|V2RayJson|Vless|Rrs
     {
         return match ($type) {
             'ss' => new SS(),
@@ -72,6 +74,8 @@ final class Subscribe
             'sip008' => new SIP008(),
             'singbox' => new SingBox(),
             'v2rayjson' => new V2RayJson(),
+            'vless' => new Vless(),
+            'rrs' => new Rrs(),
             default => new Json(),
         };
     }

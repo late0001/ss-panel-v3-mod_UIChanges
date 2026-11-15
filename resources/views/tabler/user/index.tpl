@@ -219,6 +219,12 @@
                                     <h5 class="mb-2">高级订阅格式</h5>
                                     <div class="small text-muted mb-2">如果您需要特定格式的订阅链接：</div>
                                     <div class="btn-group btn-group-sm flex-wrap">
+                                        <button class="btn btn-outline-secondary copy" data-clipboard-text="{$UniversalSub}/vless">
+                                            VLESS
+                                        </button>
+                                        <button class="btn btn-outline-secondary copy" data-clipboard-text="{$UniversalSub}/rrs">
+                                            本客户端 JSON
+                                        </button>
                                         <button class="btn btn-outline-secondary copy" data-clipboard-text="{$UniversalSub}/json">
                                             JSON 格式
                                         </button>
