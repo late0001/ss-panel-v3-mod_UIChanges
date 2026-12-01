@@ -32,9 +32,15 @@ final class SubController extends BaseController
         $subtype = $args['subtype'];
         $subtype_list = ['json', 'clash', 'sip008', 'singbox', 'v2rayjson', 'sip002', 'ss', 'v2ray', 'trojan', 'vless', 'rrs'];
 
+        // Host 校验：只比较 host（忽略端口与 scheme）。
+        // 原实现是 'https://' . Host === subUrl，写死 https 且连端口一起比，
+        // 面板跑在 http 或非标端口时，订阅链接会一直返回“订阅链接无效”。
+        $sub_host = parse_url((string) $_ENV['subUrl'], PHP_URL_HOST) ?: '';
+        $req_host = preg_replace('/:\d+$/', '', (string) $request->getHeaderLine('Host'));
+
         if (! $_ENV['Subscribe'] ||
             ! in_array($subtype, $subtype_list) ||
-            'https://' . $request->getHeaderLine('Host') !== $_ENV['subUrl']
+            $req_host !== $sub_host
         ) {
             return ResponseHelper::error($response, $err_msg);
         }
