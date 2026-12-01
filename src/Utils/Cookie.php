@@ -8,8 +8,11 @@ final class Cookie
 {
     public static function set(array $arg, int $time): void
     {
+        $secure = (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https')
+            || (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== '' && $_SERVER['HTTPS'] !== 'off');
+
         foreach ($arg as $key => $value) {
-            setcookie($key, $value, $time, path: '/', secure: true, httponly: true);
+            setcookie($key, $value, $time, path: '/', secure: $secure, httponly: true);
         }
     }
 
