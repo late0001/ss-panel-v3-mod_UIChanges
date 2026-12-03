@@ -187,9 +187,13 @@
                                     <button class="btn btn-primary copy" data-clipboard-text="{$UniversalSub}">
                                         <i class="ti ti-copy"></i> 复制
                                     </button>
+                                    <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal"
+                                            data-bs-target="#sub-qrcode-dialog">
+                                        <i class="ti ti-qrcode"></i> 二维码
+                                    </button>
                                 </div>
                                 <p class="text-muted mb-0">
-                                    <small>此订阅地址适用于所有客户端，请妥善保管</small>
+                                    <small>此订阅地址适用于所有客户端，请妥善保管；二维码里是本面板的 RRS 订阅地址（<code>/rrs</code>）。</small>
                                 </p>
                             </div>
 
@@ -820,6 +824,48 @@
         safeInit(initCollapseAnimations, '折叠动画');
     });
     {/literal}
+    </script>
+
+    <!-- 订阅二维码：内容是本面板的 RRS 订阅地址（{$UniversalSub}/rrs），供 RRS 客户端/Windows 托盘扫码导入 -->
+    <div class="modal modal-blur fade" id="sub-qrcode-dialog" tabindex="-1" role="dialog" aria-hidden="true">
+        <div class="modal-dialog modal-sm modal-dialog-centered" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <i class="ti ti-qrcode"></i> 订阅二维码
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+                </div>
+                <div class="modal-body text-center">
+                    <div id="sub-qrcode-canvas" class="d-inline-block bg-white p-2 rounded"
+                         data-link="{$UniversalSub}/rrs"></div>
+                    <p class="text-muted mt-3 mb-2">
+                        <small>在 RRS 客户端或 Windows 托盘的「扫描屏幕上的二维码」里扫一下，即可直接导入这个订阅。</small>
+                    </p>
+                    <div class="input-group input-group-sm">
+                        <input type="text" class="form-control" id="sub-qrcode-link" readonly>
+                        <button type="button" class="btn copy" data-clipboard-text="{$UniversalSub}/rrs">
+                            <i class="ti ti-copy"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script>
+    document.addEventListener('DOMContentLoaded', function () {
+        var box = document.getElementById('sub-qrcode-canvas');
+        if (!box) return;
+        var link = box.getAttribute('data-link') || '';
+        var input = document.getElementById('sub-qrcode-link');
+        if (input) input.value = link;
+        if (typeof QRCode === 'undefined') {
+            box.textContent = '二维码组件未加载，请使用下方的订阅地址。';
+            return;
+        }
+        // 固定 220 像素：码不大，屏幕上整屏截取也能被识别。
+        new QRCode(box, { text: link, width: 220, height: 220, correctLevel: QRCode.CorrectLevel.M });
+    });
     </script>
 
     {include file='user/footer.tpl'}
