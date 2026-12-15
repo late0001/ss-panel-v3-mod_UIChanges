@@ -10,13 +10,9 @@ use const PHP_EOL;
 /**
  * 本仓库自有订阅（`/sub/{token}/rrs`）：**直接下发一份 Clash 兼容的 profile YAML**。
  *
- * 分工沿 Clash 那套：订阅就是一个 provider，面板把整份配置交给客户端，客户端原样
- * 落盘，YAML 只在 `mobile-core::RawConfig` 里解析一次 —— 客户端不再"JSON 拆成结构
- * 再拼回 YAML"。节点写成 `proxies: type: rrs`（Clash 风格内联节点），REALITY 参数
- * 与 {@see Vless::realityParams()} 完全一致。
- *
- * 兼容：老客户端（Windows 托盘）带 `Accept: application/json` 时仍拿到原来的
- * `{"nodes":[...]}`，见 {@see self::legacyJsonRequested()}。
+ * Android 可原样导入为配置，Windows 托盘从 `proxies` 提取 `type: rrs` 节点。
+ * 节点的 REALITY 参数与 {@see Vless::realityParams()} 一致；响应格式固定为 YAML，
+ * 不根据 Accept 或 format 查询参数切换格式。
  */
 final class Rrs extends Base
 {
@@ -71,37 +67,6 @@ final class Rrs extends Base
         $lines[] = '  - MATCH,PROXY';
 
         return implode(PHP_EOL, $lines) . PHP_EOL;
-    }
-
-    /** 老客户端的 JSON 形态，字段与 `Subscription.parseJson` 一一对应。 */
-    public static function jsonContent($user): string
-    {
-        $nodes = [];
-
-        foreach (self::entries($user) as $entry) {
-            $nodes[] = [
-                'name' => $entry['name'],
-                'server' => $entry['server'] . ':' . $entry['port'],
-                'uuid' => $entry['uuid'],
-                'publicKey' => $entry['publicKey'],
-                'ed25519PublicKey' => $entry['ed25519PublicKey'],
-                'shortId' => $entry['shortId'],
-                'serverName' => $entry['serverName'],
-            ];
-        }
-
-        return json_encode(
-            ['nodes' => $nodes],
-            JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE
-        ) ?: '{"nodes":[]}';
-    }
-
-    /** `Accept` 明确要 JSON 的客户端（Windows 托盘）继续拿老格式。 */
-    public static function legacyJsonRequested(): bool
-    {
-        $accept = strtolower((string) ($_SERVER['HTTP_ACCEPT'] ?? ''));
-
-        return str_contains($accept, 'application/json');
     }
 
     /**

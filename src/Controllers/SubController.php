@@ -9,7 +9,6 @@ use App\Models\Link;
 use App\Models\SubscribeLog;
 use App\Services\RateLimit;
 use App\Services\Subscribe;
-use App\Services\Subscribe\Rrs;
 use App\Utils\ResponseHelper;
 use GuzzleHttp\Exception\GuzzleException;
 use Psr\Http\Client\ClientExceptionInterface;
@@ -62,15 +61,11 @@ final class SubController extends BaseController
         }
 
         $user = $link->user();
-        // rrs 现在下发 profile YAML；只有老客户端（Accept: application/json）才给 JSON。
-        $sub_info = $subtype === 'rrs' && Rrs::legacyJsonRequested()
-            ? Rrs::jsonContent($user)
-            : Subscribe::getContent($user, $subtype);
+        $sub_info = Subscribe::getContent($user, $subtype);
 
         $content_type = match ($subtype) {
-            'clash' => 'application/yaml',
+            'clash', 'rrs' => 'application/yaml',
             'json','sip008','singbox','v2rayjson' => 'application/json',
-            'rrs' => Rrs::legacyJsonRequested() ? 'application/json' : 'application/yaml',
             default => 'text/plain',
         };
 
