@@ -61,8 +61,11 @@ final class Rrs extends Base
             '# rrs 订阅：由面板生成，客户端应原样落盘（YAML 只由 core 解析一次）',
             'mode: rule',
             // 单腿多流复用：一次 REALITY 握手承载多条业务流（老客户端不认识就直接忽略）。
+            // `mux_endpoints` 保持 1：一条常驻连接就够，端点数超过并发流数只会白占服务端连接。
             'app:',
+            '  multipath: 1',
             '  mux: true',
+            '  mux_endpoints: 1',
             'proxies:',
         ];
 
