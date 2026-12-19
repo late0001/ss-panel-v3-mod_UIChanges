@@ -88,6 +88,11 @@ final class Rrs extends Base
     {
         $template = @file_get_contents(self::templatePath());
 
+        if ($template !== false && $template !== '') {
+            // 模板可能被 Windows 侧 checkout 成 CRLF，统一成 LF 再下发（profile 是给 core 解析的纯文本）。
+            $template = str_replace(["\r\n", "\r"], "\n", $template);
+        }
+
         if ($template === false || $template === '') {
             // 模板丢了也不能让订阅整体不可用：至少给一条能拨号的兜底配置。
             $lines = ['proxy-groups:', '  - name: PROXY', '    type: select', '    proxies:'];
