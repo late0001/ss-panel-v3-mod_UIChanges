@@ -13,41 +13,24 @@ use const PHP_EOL;
  * Android 可原样导入为配置，Windows 托盘从 `proxies` 提取 `type: rrs` 节点。
  * 节点的 REALITY 参数与 {@see Vless::realityParams()} 一致；响应格式固定为 YAML，
  * 不根据 Accept 或 format 查询参数切换格式。
+ *
+ * `proxy-groups` / `rules` / `cfw-bypass` 整份来自同目录的 `rrs-defaults.yaml`
+ * （Clash 经典模板，1500 余条规则），面板只负责生成 `proxies` 段和组内节点列表，
+ * 不在这里复制规则内容，避免双份维护。
  */
 final class Rrs extends Base
 {
     /**
-     * 下发时默认写进 `cfw-bypass` 的条目（沿用 Clash for Windows 的写法）。
-     *
-     * core 里 bypass 优先于 `rules`：命中的域名/IP 一律直连，不占隧道槽位，
-     * 国内的 QQ / 网易云音乐与回环、内网地址本来也没必要绕一圈。
+     * 模板里组内节点列表的占位符（4 空格缩进，位于各组的 `proxies:` 下）。
+     * 替换时按同样 4 空格生成 `- "name"` 行，保证与组内其他成员处于同一序列层级。
      */
-    private const DEFAULT_BYPASS = [
-        'qq.com',
-        'music.163.com',
-        '*.music.126.net',
-        'localhost',
-        '127.*',
-        '10.*',
-        '172.16.*',
-        '172.17.*',
-        '172.18.*',
-        '172.19.*',
-        '172.20.*',
-        '172.21.*',
-        '172.22.*',
-        '172.23.*',
-        '172.24.*',
-        '172.25.*',
-        '172.26.*',
-        '172.27.*',
-        '172.28.*',
-        '172.29.*',
-        '172.30.*',
-        '172.31.*',
-        '192.168.*',
-        '<local>',
-    ];
+    private const NODES_PLACEHOLDER = '    {{NODES}}';
+
+    /** 模板路径；缺失或不可读时退回单组 `MATCH,PROXY` 的极简配置。 */
+    private static function templatePath(): string
+    {
+        return __DIR__ . DIRECTORY_SEPARATOR . 'rrs-defaults.yaml';
+    }
 
     public function getContent($user): string
     {
@@ -92,27 +75,46 @@ final class Rrs extends Base
             }
         }
 
-        // 分组用 select：多个节点时客户端界面上能切，单节点也无害。
-        $lines[] = 'proxy-groups:';
-        $lines[] = '  - name: PROXY';
-        $lines[] = '    type: select';
-        $lines[] = '    proxies:';
+        return implode(PHP_EOL, $lines) . PHP_EOL
+            . self::renderTail(array_column($entries, 'name'));
+    }
 
-        foreach ($entries as $entry) {
-            $lines[] = '      - ' . self::quote($entry['name']);
+    /**
+     * 渲染模板尾部：组内节点列表按实际节点名展开，其余（rules / cfw-bypass）原样照搬。
+     *
+     * @param  list<string>  $names
+     */
+    private static function renderTail(array $names): string
+    {
+        $template = @file_get_contents(self::templatePath());
+
+        if ($template === false || $template === '') {
+            // 模板丢了也不能让订阅整体不可用：至少给一条能拨号的兜底配置。
+            $lines = ['proxy-groups:', '  - name: PROXY', '    type: select', '    proxies:'];
+
+            foreach ($names as $name) {
+                $lines[] = '      - ' . self::quote($name);
+            }
+
+            $lines[] = 'rules:';
+            $lines[] = '  - MATCH,PROXY';
+
+            return implode(PHP_EOL, $lines) . PHP_EOL;
         }
 
-        // bypass 必须在 rules 之前生效（core 侧同样优先），命中即直连。
-        $lines[] = 'cfw-bypass:';
+        $rendered = [];
 
-        foreach (self::DEFAULT_BYPASS as $entry) {
-            $lines[] = '  - ' . self::quote($entry);
+        foreach ($names as $name) {
+            $rendered[] = '    - ' . self::quote($name);
         }
 
-        $lines[] = 'rules:';
-        $lines[] = '  - MATCH,PROXY';
+        $replacement = implode(PHP_EOL, $rendered);
 
-        return implode(PHP_EOL, $lines) . PHP_EOL;
+        return str_replace(
+            self::NODES_PLACEHOLDER,
+            $replacement,
+            $template
+        );
     }
 
     /**
