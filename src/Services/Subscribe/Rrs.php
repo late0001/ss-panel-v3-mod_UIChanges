@@ -60,6 +60,9 @@ final class Rrs extends Base
         $lines = [
             '# rrs 订阅：由面板生成，客户端应原样落盘（YAML 只由 core 解析一次）',
             'mode: rule',
+            // 单腿多流复用：一次 REALITY 握手承载多条业务流（老客户端不认识就直接忽略）。
+            'app:',
+            '  mux: true',
             'proxies:',
         ];
 
