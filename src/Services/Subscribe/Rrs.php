@@ -16,6 +16,39 @@ use const PHP_EOL;
  */
 final class Rrs extends Base
 {
+    /**
+     * 下发时默认写进 `cfw-bypass` 的条目（沿用 Clash for Windows 的写法）。
+     *
+     * core 里 bypass 优先于 `rules`：命中的域名/IP 一律直连，不占隧道槽位，
+     * 国内的 QQ / 网易云音乐与回环、内网地址本来也没必要绕一圈。
+     */
+    private const DEFAULT_BYPASS = [
+        'qq.com',
+        'music.163.com',
+        '*.music.126.net',
+        'localhost',
+        '127.*',
+        '10.*',
+        '172.16.*',
+        '172.17.*',
+        '172.18.*',
+        '172.19.*',
+        '172.20.*',
+        '172.21.*',
+        '172.22.*',
+        '172.23.*',
+        '172.24.*',
+        '172.25.*',
+        '172.26.*',
+        '172.27.*',
+        '172.28.*',
+        '172.29.*',
+        '172.30.*',
+        '172.31.*',
+        '192.168.*',
+        '<local>',
+    ];
+
     public function getContent($user): string
     {
         $entries = self::entries($user);
@@ -61,6 +94,13 @@ final class Rrs extends Base
 
         foreach ($entries as $entry) {
             $lines[] = '      - ' . self::quote($entry['name']);
+        }
+
+        // bypass 必须在 rules 之前生效（core 侧同样优先），命中即直连。
+        $lines[] = 'cfw-bypass:';
+
+        foreach (self::DEFAULT_BYPASS as $entry) {
+            $lines[] = '  - ' . self::quote($entry);
         }
 
         $lines[] = 'rules:';
