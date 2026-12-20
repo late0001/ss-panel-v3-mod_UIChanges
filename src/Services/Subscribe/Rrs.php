@@ -26,6 +26,9 @@ final class Rrs extends Base
      */
     private const NODES_PLACEHOLDER = '    {{NODES}}';
 
+    /** 下发到 `proxies[].name` 的固定节点名（不再使用后台 `node.name`）。 */
+    private const NODE_NAME = 'rrs';
+
     /** 模板路径；缺失或不可读时退回单组 `MATCH,PROXY` 的极简配置。 */
     private static function templatePath(): string
     {
@@ -154,7 +157,9 @@ final class Rrs extends Base
             }
 
             $entries[] = [
-                'name' => self::uniqueName((string) $params['name'], $used),
+                // 节点名固定为 `rrs`：客户端界面上统一成一个名字，不把后台 node.name 带出去。
+                // 多节点时仍走 uniqueName 兜底（`rrs #2`…），避免 YAML 内重名让组/规则指错。
+                'name' => self::uniqueName(self::NODE_NAME, $used),
                 'server' => $host,
                 'port' => (int) $params['port'],
                 'uuid' => (string) $params['uuid'],
