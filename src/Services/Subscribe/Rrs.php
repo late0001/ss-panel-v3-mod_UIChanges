@@ -52,6 +52,17 @@ final class Rrs extends Base
             '  multipath: 1',
             '  mux: true',
             '  mux_endpoints: 1',
+            // DNS 只给 DoH：服务端当前不转发裸 UDP（UDP 流会被显式拒绝），
+            // 留 `udp://1.1.1.1:53` 只会让每次冷启动的首个查询先白等一次超时才回落。
+            // bootstrap 给字面 IP，避免「解析 DoH 域名又要先解析」的环。
+            'dns:',
+            '  upstreams:',
+            '    - address: https://cloudflare-dns.com/dns-query',
+            '      bootstrap: [1.1.1.1, 1.0.0.1]',
+            '    - address: https://dns.google/dns-query',
+            '      bootstrap: [8.8.8.8, 8.8.4.4]',
+            '  timeout_ms: 15000',
+            '  upstream_timeout_ms: 8000',
             'proxies:',
         ];
 
